@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+ - Clicking a part in WhatMats now switches the profession window to it on the first click when you opened that profession window yourself. The window also no longer jumps back to that part after you craft something.
+
 ## 0.5.19 - 2026-11-25
 
  - Hovering the bag / bank count in the Materials list now explains the numbers and colors. (#28)

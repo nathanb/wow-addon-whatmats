@@ -77,21 +77,23 @@ qtyLabel:SetText("Qty")
 
 -- Don't reselect in an already-open profession window by calling CraftingPage:Init
 -- ourselves: that taints the profession UI for the session and later blocks using
--- items from bags. When the open window sits on the base profession (no expansion
--- child), ProfessionsFrame defers OPEN_RECIPE_RESPONSE until a TRADE_SKILL_LIST_UPDATE
--- that never comes; reopening the profession sends one and Blizzard applies it.
--- Checked a frame later: the deferral isn't visible yet when OpenRecipe returns.
+-- items from bags. When the player opened the profession themselves, the window sits
+-- on the base profession (no expansion child), so ProfessionsFrame defers
+-- OPEN_RECIPE_RESPONSE to the next TRADE_SKILL_LIST_UPDATE, which only comes on a
+-- craft or filter change and then jumps back to the recipe. Setting the recipe's
+-- expansion skill line first (no list update) makes the response match the child
+-- profession, so Blizzard selects the recipe right away.
 local function OpenRecipe(recipeID)
-  local wasShown = ProfessionsFrame and ProfessionsFrame:IsShown()
-  C_TradeSkillUI.OpenRecipe(recipeID)
-  if not wasShown then return end
-  C_Timer.After(0, function()
-    if not (ProfessionsFrame:IsShown() and ProfessionsFrame.openRecipeResponse) then return end
-    if C_TradeSkillUI.IsDataSourceChanging() then return end
+  if ProfessionsFrame and ProfessionsFrame:IsShown() and not C_TradeSkillUI.IsDataSourceChanging() then
     local info = C_TradeSkillUI.GetProfessionInfoByRecipeID(recipeID)
-    local base = info and (info.parentProfessionID or info.professionID)
-    if base and base ~= 0 then C_TradeSkillUI.OpenTradeSkill(base) end
-  end)
+    local base = C_TradeSkillUI.GetBaseProfessionInfo()
+    local child = C_TradeSkillUI.GetChildProfessionInfo()
+    if info and base and child and info.parentProfessionID == base.professionID
+        and (child.professionID == 0 or child.professionID == base.professionID) then
+      C_TradeSkillUI.SetProfessionChildSkillLineID(info.professionID)
+    end
+  end
+  C_TradeSkillUI.OpenRecipe(recipeID)
 end
 
 local function OpenOrLink(itemID, recipeID)
