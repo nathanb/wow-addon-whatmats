@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.20 - 2026-12-01
 
  - Clicking a part in WhatMats now switches the profession window to it on the first click when you opened that profession window yourself. The window also no longer jumps back to that part after you craft something.
 
