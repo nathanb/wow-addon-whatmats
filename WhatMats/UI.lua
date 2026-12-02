@@ -404,15 +404,24 @@ foot.net.left:SetText("Net")
 foot.ratio.left:SetText("Ratio")
 local FOOT_ORDER = { foot.revenue, foot.cost, foot.net, foot.ratio }
 
-local ahCut = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-ahCut:SetSize(20, 20)
-ahCut.label = ahCut:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-ahCut.label:SetPoint("LEFT", ahCut, "RIGHT", 2, 0)
-ahCut.label:SetText("Deduct 5% AH cut from revenue")
-ahCut:SetScript("OnClick", function(self)
-  WhatMatsPriceDB.ahCut = self:GetChecked()
-  UpdateProfit()
-end)
+local function CutRadio(rate, label)
+  local radio = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
+  radio.rate = rate
+  radio.text:SetText(label)
+  radio.text:SetFontObject("GameFontHighlightSmall")
+  radio:SetScript("OnClick", function()
+    WhatMatsPriceDB.auctionCut = rate
+    UpdateProfit()
+  end)
+  return radio
+end
+
+local cutLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+cutLabel:SetText("AH cut")
+local cutRadios = { CutRadio(0, "Off"), CutRadio(0.05, "Faction 5%"), CutRadio(0.15, "Neutral 15%") }
+cutRadios[1]:SetPoint("LEFT", cutLabel, "RIGHT", 6, 0)
+cutRadios[2]:SetPoint("LEFT", cutRadios[1].text, "RIGHT", 12, 0)
+cutRadios[3]:SetPoint("LEFT", cutRadios[2].text, "RIGHT", 12, 0)
 
 local function UnitRadio(unit, label)
   local radio = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
@@ -475,7 +484,7 @@ local function RenderProfit()
     line.right:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -6, y)
     y = y - FOOT_LINE
   end
-  ahCut:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, y + 2)
+  cutLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, y - 2)
   panel:SetHeight(-y + 22)
 end
 
@@ -518,7 +527,7 @@ UpdateProfit = function()
     end
   end
 
-  ahCut:SetChecked(WhatMatsPriceDB.ahCut)
+  for _, radio in ipairs(cutRadios) do radio:SetChecked(ns.AHCut() == radio.rate) end
   goldRadio:SetChecked(ns.UnitName() == "gold")
   silverRadio:SetChecked(ns.UnitName() == "silver")
   foot.revenue.right:SetText(Money(p.revenue))

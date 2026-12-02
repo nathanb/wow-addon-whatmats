@@ -508,8 +508,13 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         WhatMatsVendorDB = {}
       end
       if type(WhatMatsPriceDB) ~= "table" then
-        WhatMatsPriceDB = { ahCut = true }
+        WhatMatsPriceDB = { auctionCut = 0.05 }
       end
+      -- ahCut was an on/off checkbox for the 5% cut.
+      if WhatMatsPriceDB.auctionCut == nil then
+        WhatMatsPriceDB.auctionCut = WhatMatsPriceDB.ahCut and 0.05 or 0
+      end
+      WhatMatsPriceDB.ahCut = nil
       -- Prices are per character (reputation, professions, AH). Older versions kept
       -- them account-wide in WhatMatsPriceDB, mixed across characters, so those are dropped.
       WhatMatsDB.prices = WhatMatsDB.prices or {}
