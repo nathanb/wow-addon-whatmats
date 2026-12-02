@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 
-local AH_CUT = 0.05
+local AH_CUTS = { [0] = true, [0.05] = true, [0.15] = true }
 
 -- Auctionator is optional; every lookup goes through this.
 local function AuctionatorAPI()
@@ -65,7 +65,7 @@ function ns.Profit(hit, count, totals)
   p.sale, p.saleSrc, p.saleAge, p.saleTime = ns.SalePrice(outputID)
   p.missing = p.sale == nil
   if p.sale then
-    p.revenue = p.sale * p.made * (WhatMatsPriceDB.ahCut and (1 - AH_CUT) or 1)
+    p.revenue = p.sale * p.made * (1 - ns.AHCut())
   end
 
   for _, l in ipairs(totals) do
@@ -104,6 +104,10 @@ end
 
 function ns.UnitName()
   return UNITS[WhatMatsPriceDB.unit] and WhatMatsPriceDB.unit or "silver"
+end
+
+function ns.AHCut()
+  return AH_CUTS[WhatMatsPriceDB.auctionCut] and WhatMatsPriceDB.auctionCut or 0.05
 end
 
 -- Number in the chosen unit, without suffix.
