@@ -1,16 +1,23 @@
 local ADDON, ns = ...
 
 local GOLD = CreateColor(0.80, 0.62, 0.28, 1)
+local GOLD_CLEAR = CreateColor(0.80, 0.62, 0.28, 0)
+local GOLD_BRIGHT = CreateColor(1, 0.78, 0.37, 1)
+local GOLD_BRIGHT_CLEAR = CreateColor(1, 0.78, 0.37, 0)
+local GOLD_DIM = CreateColor(0.50, 0.38, 0.19, 1)
+local BUTTON_EDGE = CreateColor(0.61, 0.44, 0.18, 1)
 local GOLD_MUTED = CreateColor(0.38, 0.32, 0.22, 1)
-local WINDOW_FILL = CreateColor(0.13, 0.115, 0.095, 0.95)
-local PANEL_FILL = CreateColor(0.07, 0.06, 0.05, 0.75)
+local WINDOW_FILL = CreateColor(0.065, 0.058, 0.048, 0.95)
+local PANEL_FILL = CreateColor(0, 0, 0, 0.35)
 local WHITE = CreateColor(1, 1, 1, 1)
-local BUTTON_BOTTOM = CreateColor(0.13, 0.14, 0.17, 1)
-local BUTTON_TOP = CreateColor(0.25, 0.27, 0.33, 1)
-local SELECTED_BOTTOM = CreateColor(0.42, 0.29, 0.08, 1)
-local SELECTED_TOP = CreateColor(0.74, 0.55, 0.20, 1)
+local BUTTON_BOTTOM = CreateColor(0.07, 0.08, 0.10, 1)
+local BUTTON_TOP = CreateColor(0.13, 0.15, 0.18, 1)
+local SELECTED_BOTTOM = CreateColor(0.24, 0.17, 0.06, 1)
+local SELECTED_TOP = CreateColor(0.42, 0.30, 0.11, 1)
 
-ns.STYLE = { gold = GOLD, muted = GOLD_MUTED, window = WINDOW_FILL, panel = PANEL_FILL }
+local CORNER_GLOW = 40
+
+ns.STYLE = { dim = GOLD_DIM, muted = GOLD_MUTED, window = WINDOW_FILL, panel = PANEL_FILL }
 
 -- One physical pixel depends on the UI scale, so lines are resized when it changes.
 local lines = {}
@@ -23,8 +30,8 @@ local function SizeLine(line)
   end
 end
 
-local function Line(parent, vertical, color)
-  local texture = parent:CreateTexture(nil, "BORDER")
+local function Line(parent, vertical, color, sublevel)
+  local texture = parent:CreateTexture(nil, "BORDER", nil, sublevel)
   texture:SetColorTexture(color:GetRGBA())
   local line = { texture = texture, vertical = vertical }
   table.insert(lines, line)
@@ -56,13 +63,26 @@ function ns.Skin(frame, fill, edge)
   end
 end
 
--- Gold line; fade makes it run out to the right.
-function ns.Divider(parent, fade)
-  local line = Line(parent, false, fade and WHITE or GOLD)
-  if fade then
-    local r, g, b = GOLD:GetRGB()
-    line:SetGradient("HORIZONTAL", GOLD, CreateColor(r, g, b, 0))
+-- Brightens the border at each corner, fading out along both edges.
+function ns.CornerGlow(frame)
+  for _, v in ipairs({ "TOP", "BOTTOM" }) do
+    for _, h in ipairs({ "LEFT", "RIGHT" }) do
+      local across = Line(frame, false, WHITE, 1)
+      across:SetPoint(v .. h)
+      across:SetWidth(CORNER_GLOW)
+      across:SetGradient("HORIZONTAL", h == "LEFT" and GOLD_BRIGHT or GOLD_BRIGHT_CLEAR, h == "LEFT" and GOLD_BRIGHT_CLEAR or GOLD_BRIGHT)
+      local down = Line(frame, true, WHITE, 1)
+      down:SetPoint(v .. h)
+      down:SetHeight(CORNER_GLOW)
+      down:SetGradient("VERTICAL", v == "BOTTOM" and GOLD_BRIGHT or GOLD_BRIGHT_CLEAR, v == "BOTTOM" and GOLD_BRIGHT_CLEAR or GOLD_BRIGHT)
+    end
   end
+end
+
+-- fade: bright gold running out to the right, instead of a flat dim line.
+function ns.Divider(parent, fade)
+  local line = Line(parent, false, fade and WHITE or GOLD_DIM)
+  if fade then line:SetGradient("HORIZONTAL", GOLD, GOLD_CLEAR) end
   return line
 end
 
@@ -72,7 +92,7 @@ end
 
 function ns.FlatButton(parent, text)
   local button = CreateFrame("Button", nil, parent)
-  ns.Skin(button, WHITE, GOLD)
+  ns.Skin(button, WHITE, BUTTON_EDGE)
   button.SetSelected = SetSelected
   button:SetSelected(false)
   local hover = button:CreateTexture(nil, "HIGHLIGHT")

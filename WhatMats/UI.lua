@@ -6,11 +6,13 @@ local TabFocus
 local SetCount
 
 local window = CreateFrame("Frame", "WhatMatsFrame", UIParent)
-ns.Skin(window, ns.STYLE.window, ns.STYLE.gold)
+ns.Skin(window, ns.STYLE.window, ns.STYLE.dim)
+ns.CornerGlow(window)
 window:SetSize(380, 440)
 window:SetPoint("CENTER")
 window:SetMovable(true)
 window:SetClampedToScreen(true)
+window:SetToplevel(true)
 window:EnableMouse(true)
 window:RegisterForDrag("LeftButton")
 window:SetScript("OnDragStart", window.StartMoving)
@@ -971,7 +973,11 @@ function ns.LoadRecipe(recipeID, dockTo, count)
   return true
 end
 
-window:SetScript("OnShow", Render)
+window:SetScript("OnShow", function(self)
+  -- Action bars share our strata and would draw over the window.
+  self:Raise()
+  Render()
+end)
 window:SetScript("OnHide", function() fromProfession = false end)
 
 window:RegisterEvent("BAG_UPDATE_DELAYED")
