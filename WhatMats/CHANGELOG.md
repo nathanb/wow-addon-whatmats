@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.22 - 2026-12-23
 
  - The WhatMats window has a new look: a flat dark background, thin gold borders, and cleaner buttons, checkboxes and scroll bar. Everything works the same as before. Restart the game after updating so it loads. (#23)
  - Action bar buttons no longer show through the WhatMats window when it opens over them. (#23)
