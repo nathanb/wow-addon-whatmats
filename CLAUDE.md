@@ -25,6 +25,7 @@ All addon code lives in `WhatMats/`. **The game only loads files listed in `What
 | `WhatMats/WhatMats.toc` | Interface version, addon version, SavedVariables, load order |
 | `WhatMats/WhatMats.lua` | Recipe scanning, producer index, breakdown math (`ns.Compute`, `ns.Totals`, `Plan`/`Craft`/`Expand`), vendor learning, `/mats` slash command, SavedVariables init/migration |
 | `WhatMats/Pricing.lua` | Price sources (manual, vendor, AH purchases, AH listings seen, optional Auctionator), profit math, money formatting |
+| `WhatMats/Style.lua` | Palette and flat widget helpers used by the main window (`ns.Skin`, `ns.FlatButton`, `ns.FlatCheck`, `ns.Divider`) |
 | `WhatMats/UI.lua` | Main window: recipe header, Qty box, Materials tree, Totals, profit panel |
 | `WhatMats/MinimapButton.lua` | Draggable minimap button |
 | `WhatMats/ProfessionButton.lua` | Button in the profession window |
@@ -55,7 +56,7 @@ When changing any of this, work through a multi-level recipe with a multi-yield 
 
 - Each file starts with `local ADDON, ns = ...`. Cross-file functions go on `ns` (`ns.Compute`, `ns.RefreshWindow`); everything else is `local`.
 - Two-space indent, `PascalCase` function names, `camelCase` locals, `UPPER_CASE` constants.
-- UI is built in Lua with `CreateFrame` and stock templates (`BasicFrameTemplateWithInset`, `InputBoxTemplate`) and stock textures (`Interface\\Buttons\\...`). Reuse existing helpers (`NumberBox`, `GetRow`, `SetToggle`, `TabFocus`) before adding new ones.
+- UI is built in Lua with `CreateFrame`. The main window uses the flat dark and gold widgets in `Style.lua`; inputs, scroll frame and checkbox art come from stock templates (`InputBoxTemplate`, `ScrollFrameTemplate`, `MinimalCheckboxArtTemplate`). Colors, gradients and stock atlases only. Reuse existing helpers (`ns.FlatButton`, `NumberBox`, `GetRow`, `TabFocus`) before adding new ones.
 - Guard optional or version-specific APIs (`if SOUNDKIT then`, `api and api.RegisterForDBUpdate`). Auctionator is optional and only reached through `AuctionatorAPI()`.
 - Comments only for non-obvious game/client behavior or math; keep them short.
 - No new dependencies or libraries.

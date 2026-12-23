@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+ - The WhatMats window has a new look: a flat dark background, thin gold borders, and cleaner buttons, checkboxes and scroll bar. Everything works the same as before. Restart the game after updating so it loads. (#23)
+
 ## 0.5.21 - 2026-12-02
 
  - The AH cut in the profit panel can now be set to Off, 5% or 15%, so you can price sales on the independent auction house. Your current setting is kept.
