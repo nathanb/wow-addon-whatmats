@@ -10,6 +10,7 @@
 
 WhatMats.lua
 Pricing.lua
+Style.lua
 UI.lua
 Tracker.lua
 MinimapButton.lua

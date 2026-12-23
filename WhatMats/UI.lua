@@ -5,7 +5,8 @@ local current -- { hit = ..., count = n }
 local TabFocus
 local SetCount
 
-local window = CreateFrame("Frame", "WhatMatsFrame", UIParent, "BasicFrameTemplateWithInset")
+local window = CreateFrame("Frame", "WhatMatsFrame", UIParent)
+ns.Skin(window, ns.STYLE.window, ns.STYLE.gold)
 window:SetSize(380, 440)
 window:SetPoint("CENTER")
 window:SetMovable(true)
@@ -19,7 +20,20 @@ window:SetScript("OnDragStop", function(self)
   moved = true
 end)
 window:Hide()
-window.TitleText:SetText(ADDON)
+
+local titleBar = window:CreateTexture(nil, "BACKGROUND")
+titleBar:SetPoint("TOPLEFT")
+titleBar:SetPoint("TOPRIGHT")
+titleBar:SetHeight(24)
+titleBar:SetColorTexture(1, 1, 1, 0.05)
+local titleLine = ns.Divider(window)
+titleLine:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT")
+titleLine:SetPoint("TOPRIGHT", titleBar, "BOTTOMRIGHT")
+local titleText = window:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+titleText:SetPoint("CENTER", titleBar, "CENTER")
+titleText:SetText(ADDON)
+ns.CloseButton(window):SetPoint("RIGHT", titleBar, "RIGHT", -3, 0)
+
 tinsert(UISpecialFrames, window:GetName())
 
 local icon = window:CreateTexture(nil, "ARTWORK")
@@ -46,12 +60,8 @@ local function NumberBox(parent, onStep)
   box:SetScript("OnEnterPressed", box.ClearFocus)
   box:SetScript("OnEscapePressed", box.ClearFocus)
   box:SetScript("OnTabPressed", function(self) TabFocus(self) end)
-  for dir, page in pairs({ [-1] = "PrevPage", [1] = "NextPage" }) do
-    local button = CreateFrame("Button", nil, box)
-    button:SetSize(22, 22)
-    button:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-" .. page .. "-Up")
-    button:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-" .. page .. "-Down")
-    button:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+  for _, dir in ipairs({ -1, 1 }) do
+    local button = ns.StepButton(box, dir)
     button:SetScript("OnClick", function()
       if SOUNDKIT then PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) end
       onStep(dir)
@@ -60,8 +70,8 @@ local function NumberBox(parent, onStep)
     if dir < 0 then box.dec = button else box.inc = button end
   end
   -- InputBoxTemplate's left border hangs past the box's left edge.
-  box.dec:SetPoint("RIGHT", box, "LEFT", -6, 0)
-  box.inc:SetPoint("LEFT", box, "RIGHT", 0, 0)
+  box.dec:SetPoint("RIGHT", box, "LEFT", -8, 0)
+  box.inc:SetPoint("LEFT", box, "RIGHT", 3, 0)
   return box
 end
 
@@ -137,8 +147,8 @@ profitButton:SetPoint("TOPLEFT", 14, -74)
 profitButton:SetPoint("RIGHT", window, "RIGHT", -14, 0)
 profitButton:SetHeight(18)
 profitButton:Hide()
-profitButton.toggle = profitButton:CreateTexture(nil, "ARTWORK")
-profitButton.toggle:SetSize(14, 14)
+profitButton.toggle = ns.ToggleBox(profitButton)
+profitButton.toggle:EnableMouse(false)
 profitButton.toggle:SetPoint("LEFT", 0, 0)
 profitButton.text = profitButton:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 profitButton.text:SetPoint("LEFT", profitButton.toggle, "RIGHT", 6, 0)
@@ -149,29 +159,30 @@ local panel = CreateFrame("Frame", nil, window)
 panel:SetPoint("TOPLEFT", profitButton, "BOTTOMLEFT", 0, -2)
 panel:SetPoint("RIGHT", window, "RIGHT", -14, 0)
 panel:Hide()
-local panelBg = panel:CreateTexture(nil, "BACKGROUND")
-panelBg:SetAllPoints()
-panelBg:SetColorTexture(0, 0, 0, 0.35)
+ns.Skin(panel, ns.STYLE.panel, ns.STYLE.muted)
 
-local scroll = CreateFrame("ScrollFrame", nil, window, "UIPanelScrollFrameTemplate")
+local scroll = CreateFrame("ScrollFrame", nil, window, "ScrollFrameTemplate")
+scroll.ScrollBar:SetHideIfUnscrollable(true)
 local content = CreateFrame("Frame", nil, scroll)
 content:SetSize(330, 1)
 scroll:SetScrollChild(content)
+-- The template doesn't pull the view back when the list gets shorter.
+scroll:HookScript("OnScrollRangeChanged", function(self)
+  local range = self:GetVerticalScrollRange()
+  if self:GetVerticalScroll() > range then self:SetVerticalScroll(range) end
+end)
 
 local INDENT = 14
 
 local rows = {}
 local plan
 
-local expandButton = CreateFrame("Button", nil, content)
-expandButton:SetHeight(ROW_HEIGHT)
-expandButton:SetPoint("TOPRIGHT", content, "TOPRIGHT", -4, 0)
-expandButton:SetNormalFontObject("GameFontNormalSmall")
-expandButton:SetHighlightFontObject("GameFontHighlightSmall")
+local expandButton = ns.FlatButton(content)
+expandButton:SetHeight(18)
+expandButton:SetPoint("TOPRIGHT", content, "TOPRIGHT", -4, -(ROW_HEIGHT - 18) / 2)
 expandButton:Hide()
 
-local trackCheck = CreateFrame("CheckButton", nil, content, "UICheckButtonTemplate")
-trackCheck:SetSize(20, 20)
+local trackCheck = ns.FlatCheck(content)
 trackCheck:Hide()
 trackCheck.label = trackCheck:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 trackCheck.label:SetPoint("RIGHT", trackCheck, "LEFT", -2, 0)
@@ -318,8 +329,11 @@ local function GetPriceRow(i)
     end
   end)
 
-  row.check =CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
-  row.check:SetSize(20, 20)
+  local hover = row:CreateTexture(nil, "HIGHLIGHT")
+  hover:SetAllPoints()
+  hover:SetColorTexture(1, 1, 1, 0.05)
+
+  row.check = ns.FlatCheck(row)
   row.check:SetPoint("LEFT", 0, 0)
   row.check:SetScript("OnClick", function(self)
     ns.prices.self[row.itemID] = self:GetChecked() or nil
@@ -405,10 +419,9 @@ foot.ratio.left:SetText("Ratio")
 local FOOT_ORDER = { foot.revenue, foot.cost, foot.net, foot.ratio }
 
 local function CutRadio(rate, label)
-  local radio = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
+  local radio = ns.FlatButton(panel, label)
+  radio:SetHeight(18)
   radio.rate = rate
-  radio.text:SetText(label)
-  radio.text:SetFontObject("GameFontHighlightSmall")
   radio:SetScript("OnClick", function()
     WhatMatsPriceDB.auctionCut = rate
     UpdateProfit()
@@ -419,14 +432,13 @@ end
 local cutLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 cutLabel:SetText("AH cut")
 local cutRadios = { CutRadio(0, "Off"), CutRadio(0.05, "Faction 5%"), CutRadio(0.15, "Neutral 15%") }
-cutRadios[1]:SetPoint("LEFT", cutLabel, "RIGHT", 6, 0)
-cutRadios[2]:SetPoint("LEFT", cutRadios[1].text, "RIGHT", 12, 0)
-cutRadios[3]:SetPoint("LEFT", cutRadios[2].text, "RIGHT", 12, 0)
+cutRadios[1]:SetPoint("LEFT", cutLabel, "RIGHT", 8, 0)
+cutRadios[2]:SetPoint("LEFT", cutRadios[1], "RIGHT", 2, 0)
+cutRadios[3]:SetPoint("LEFT", cutRadios[2], "RIGHT", 2, 0)
 
 local function UnitRadio(unit, label)
-  local radio = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
-  radio.text:SetText(label)
-  radio.text:SetFontObject("GameFontHighlightSmall")
+  local radio = ns.FlatButton(panel, label)
+  radio:SetHeight(18)
   radio:SetScript("OnClick", function()
     WhatMatsPriceDB.unit = unit
     for _, row in ipairs(priceRows) do row.box:ClearFocus() end
@@ -436,17 +448,17 @@ local function UnitRadio(unit, label)
 end
 
 local goldRadio = UnitRadio("gold", "Gold")
-goldRadio:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -34, -5)
+goldRadio:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -6, -4)
 local silverRadio = UnitRadio("silver", "Silver")
-silverRadio:SetPoint("RIGHT", goldRadio, "LEFT", -40, 0)
+silverRadio:SetPoint("RIGHT", goldRadio, "LEFT", -2, 0)
 local unitLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-unitLabel:SetPoint("RIGHT", silverRadio, "LEFT", -6, 0)
+unitLabel:SetPoint("RIGHT", silverRadio, "LEFT", -8, 0)
 unitLabel:SetText("Prices in")
 
 local function Layout()
   local open = current ~= nil and panelOpen
   panel:SetShown(open)
-  profitButton.toggle:SetTexture("Interface\\Buttons\\UI-" .. (open and "Minus" or "Plus") .. "Button-Up")
+  profitButton.toggle:SetOpen(open)
   scroll:ClearAllPoints()
   if current == nil then
     scroll:SetPoint("TOPLEFT", 12, -82)
@@ -484,8 +496,11 @@ local function RenderProfit()
     line.right:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -6, y)
     y = y - FOOT_LINE
   end
-  cutLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, y - 2)
-  panel:SetHeight(-y + 22)
+  cutLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, y - 6)
+  panel:SetHeight(-y + 26)
+  for _, radio in ipairs(cutRadios) do ns.FitButton(radio) end
+  ns.FitButton(goldRadio)
+  ns.FitButton(silverRadio)
 end
 
 local function Money(copper, signed)
@@ -527,9 +542,9 @@ UpdateProfit = function()
     end
   end
 
-  for _, radio in ipairs(cutRadios) do radio:SetChecked(ns.AHCut() == radio.rate) end
-  goldRadio:SetChecked(ns.UnitName() == "gold")
-  silverRadio:SetChecked(ns.UnitName() == "silver")
+  for _, radio in ipairs(cutRadios) do radio:SetSelected(ns.AHCut() == radio.rate) end
+  goldRadio:SetSelected(ns.UnitName() == "gold")
+  silverRadio:SetSelected(ns.UnitName() == "silver")
   foot.revenue.right:SetText(Money(p.revenue))
   foot.cost.right:SetText(Money(p.market) .. GRAY_FONT_COLOR:WrapTextInColorCode("  (to buy " .. ns.FormatMoney(p.cash) .. ")"))
   foot.net.right:SetText(p.net and Money(p.net, true) or Money(nil))
@@ -627,12 +642,6 @@ SetCount = function(count, fromQtyBox)
   Refresh()
 end
 
-local function SetToggle(button, open)
-  local kind = open and "Minus" or "Plus"
-  button:SetNormalTexture("Interface\\Buttons\\UI-" .. kind .. "Button-Up")
-  button:SetPushedTexture("Interface\\Buttons\\UI-" .. kind .. "Button-Down")
-end
-
 local function GetRow(i)
   local row = rows[i]
   if row then return row end
@@ -642,9 +651,18 @@ local function GetRow(i)
   row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_HEIGHT)
   row:EnableMouse(true)
 
-  row.toggle = CreateFrame("Button", nil, row)
-  row.toggle:SetSize(14, 14)
-  row.toggle:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight", "ADD")
+  -- Shown by hand: the toggle and counts are child frames, so a HIGHLIGHT layer
+  -- would drop out while the mouse is over them.
+  row.hover = row:CreateTexture(nil, "BACKGROUND")
+  row.hover:SetAllPoints()
+  row.hover:SetColorTexture(1, 1, 1, 0.05)
+  row.hover:Hide()
+  local function Leave()
+    row.hover:Hide()
+    GameTooltip:Hide()
+  end
+
+  row.toggle = ns.ToggleBox(row)
   row.toggle:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   row.toggle:SetScript("OnClick", function(_, button)
     if button == "RightButton" then
@@ -655,12 +673,13 @@ local function GetRow(i)
     Render()
   end)
   row.toggle:SetScript("OnEnter", function(self)
+    row.hover:Show()
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine("Click to craft or get this item")
     GameTooltip:AddLine("Right-click to reset to suggested", GREEN_FONT_COLOR:GetRGB())
     GameTooltip:Show()
   end)
-  row.toggle:SetScript("OnLeave", GameTooltip_Hide)
+  row.toggle:SetScript("OnLeave", Leave)
 
   -- Totals rows have no toggle, so the vendor marker takes its slot.
   row.vendor = row:CreateTexture(nil, "ARTWORK")
@@ -712,9 +731,12 @@ local function GetRow(i)
 
   row.header = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   row.header:SetPoint("LEFT", 2, 0)
+  row.line = ns.Divider(row, true)
+  row.line:SetPoint("LEFT", row.header, "RIGHT", 8, 0)
 
   row:SetScript("OnEnter", function(self)
     if not self.itemID then return end
+    row.hover:Show()
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetItemByID(self.itemID)
     if self.isTotal and ns.IsVendorItem(self.itemID) then
@@ -730,7 +752,7 @@ local function GetRow(i)
     end
     GameTooltip:Show()
   end)
-  row:SetScript("OnLeave", GameTooltip_Hide)
+  row:SetScript("OnLeave", Leave)
   row:SetScript("OnMouseUp", function(self, button)
     if button ~= "LeftButton" or not self.itemID then return end
     if self.recipeID or IsModifiedClick("CHATLINK") then
@@ -742,6 +764,7 @@ local function GetRow(i)
   row.counts:SetHeight(ROW_HEIGHT)
   row.counts:EnableMouse(true)
   row.counts:SetScript("OnEnter", function(self)
+    row.hover:Show()
     local bags, bank = Counts(row.itemID)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine("In your bags / bank")
@@ -754,7 +777,7 @@ local function GetRow(i)
     GameTooltip:AddLine("Not enough yet", RED_FONT_COLOR:GetRGB())
     GameTooltip:Show()
   end)
-  row.counts:SetScript("OnLeave", GameTooltip_Hide)
+  row.counts:SetScript("OnLeave", Leave)
   row.counts:SetScript("OnMouseUp", function(_, button)
     row:GetScript("OnMouseUp")(row, button)
   end)
@@ -807,10 +830,11 @@ local function UpdateExpandButton()
   expandButton.parts = parts
   expandButton.allOpen = allOpen
   expandButton:SetText(allOpen and "Reset" or "Expand all")
-  expandButton:SetWidth(expandButton:GetFontString():GetStringWidth() + 8)
+  ns.FitButton(expandButton)
 end
 
-local function SetHeader(i, text)
+-- lineEnd: control the divider stops before; nil = no divider.
+local function SetHeader(i, text, lineEnd)
   local row = GetRow(i)
   row.key = nil
   row.itemID = nil
@@ -826,6 +850,9 @@ local function SetHeader(i, text)
   row.needText:SetText("")
   row.craftText:SetText("")
   row.header:SetText(text)
+  row.hover:Hide()
+  row.line:SetShown(lineEnd ~= nil)
+  if lineEnd then row.line:SetPoint("RIGHT", lineEnd, lineEnd == row and "RIGHT" or "LEFT", -8, 0) end
   row:Show()
 end
 
@@ -839,10 +866,11 @@ local function SetItem(i, itemID, key, depth, recipeID, open, isTotal, profName)
   row.isTotal = isTotal
   row.open = open
   row.header:SetText("")
+  row.line:Hide()
   row.toggle:ClearAllPoints()
   row.toggle:SetPoint("LEFT", depth * INDENT + 2, 0)
   row.toggle:SetShown(open ~= nil)
-  if open ~= nil then SetToggle(row.toggle, open) end
+  if open ~= nil then row.toggle:SetOpen(open) end
   row.vendor:SetShown(isTotal and ns.IsVendorItem(itemID))
   row.icon:SetTexture(C_Item.GetItemIconByID(itemID))
   row.icon:Show()
@@ -882,14 +910,14 @@ Render = function()
 
   plan = ns.Compute(current.hit, current.count)
   local i = 1
-  SetHeader(i, "Materials")
+  SetHeader(i, "Materials", expandButton:IsShown() and expandButton or GetRow(i))
   Walk(plan.tree, "", function(node, key)
     local open
     if node.recipeID then open = node.open == true end
     i = i + 1; SetItem(i, node.itemID, key, node.depth, node.recipeID, open, false, node.profName)
   end)
   i = i + 1; SetHeader(i, " ")
-  i = i + 1; SetHeader(i, "Totals")
+  i = i + 1; SetHeader(i, "Totals", trackCheck.label)
   trackCheck:ClearAllPoints()
   trackCheck:SetPoint("RIGHT", rows[i], "RIGHT", -4, 0)
   -- Rows are mouse-enabled siblings; keep the checkbox above the header row.
